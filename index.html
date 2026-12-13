@@ -1960,20 +1960,30 @@ async function updateInDB(bet) {
     notas: bet.notas||'',
     plataforma_id: bet.plataforma_id || null
   };
-  const r = await fetch(SUPA_URL+'/rest/v1/apostas?id=eq.'+id+'&user_id=eq.'+currentUser.id, {
-    method: 'PATCH',
-    headers: {...supa.headers(_accessToken), 'Prefer': 'return=representation'},
-    body: JSON.stringify(payload),
-    mode: 'cors', credentials: 'omit'
-  });
-  const text = await r.text();
-  if(!r.ok) console.error('Update error:', text);
-  else console.log('Update OK:', text);
+  try {
+    const r = await fetch(SUPA_URL+'/rest/v1/apostas?id=eq.'+id+'&user_id=eq.'+currentUser.id, {
+      method: 'PATCH',
+      headers: {...supa.headers(_accessToken), 'Prefer': 'return=representation'},
+      body: JSON.stringify(payload),
+      mode: 'cors', credentials: 'omit'
+    });
+    if(!r.ok) throw new Error(await r.text());
+    return true;
+  } catch(e) {
+    console.warn('Update error:', e);
+    showToast('Alteração não guardada. Tenta novamente.', 'error', 4000);
+    return false;
+  }
 }
 
 async function deleteFromDB(id) {
-  const {error} = await supa.delete('apostas', `id=eq.${id}&user_id=eq.${currentUser.id}`, _accessToken);
-  if(error) console.error('Delete error:', error);
+  try {
+    const {error} = await supa.delete('apostas', `id=eq.${id}&user_id=eq.${currentUser.id}`, _accessToken);
+    if(error) throw error;
+  } catch(e) {
+    console.warn('Delete error:', e);
+    showToast('Aposta não apagada. Recarrega a app.', 'error', 4000);
+  }
 }
 
 
@@ -2631,8 +2641,13 @@ async function resolvebet(id, resultado) {
   } else {
     b.lucro = -gastos;
   }
+  const previous = bets[idx];
   bets[idx] = b;
-  await updateInDB(b);
+  const saved = await updateInDB(b);
+  if(!saved) {
+    const i = bets.findIndex(x=>String(x.id)===String(id));
+    if(i>=0) bets[i] = previous;
+  }
   renderHistory();
   renderAnalytics();
 }
