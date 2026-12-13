@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bettracker-v4';
+const CACHE_NAME = 'bettracker-v5';
 const SHELL_ASSETS = [
   './index.html',
   './manifest.json',
