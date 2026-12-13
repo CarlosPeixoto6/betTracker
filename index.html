@@ -2495,11 +2495,18 @@ async function saveBet(){
     notas: document.getElementById('f-notas').value.trim(),
     plataforma_id: plat ? plat.id : null
   };
-  // Save to DB first, get real id back
-  const saved = await saveToDB(newBet);
-  if(saved && saved.id) {
-    newBet.id = saved.id;
+  // Bloqueia o botão para um duplo toque não duplicar a aposta
+  const saveBtn = document.getElementById('btn-save');
+  saveBtn.disabled = true;
+  let saved = null;
+  try { saved = await saveToDB(newBet); }
+  catch(e) { console.warn('saveBet falhou:', e); }
+  if(!saved) {
+    saveBtn.disabled = false;
+    showToast('Aposta não guardada. Tenta novamente.', 'error', 4000);
+    return;
   }
+  newBet.id = saved.id;
   bets.unshift(newBet);
 
    // Upload de imagem: executa antes de limpar UI, com o betId real confirmado
